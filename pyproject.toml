@@ -1,0 +1,21 @@
+[project]
+name = "nba-analytics-app"
+version = "0.1.0"
+description = "Compare NBA players on current-season offense, defense and accolades."
+readme = "README.md"
+requires-python = ">=3.10"
+# Dependencies are listed in requirements.txt and requirements-dev.txt.
+dynamic = ["dependencies"]
+
+[tool.setuptools]
+packages = ["app"]
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
+
+[tool.ruff]
+line-length = 100
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
