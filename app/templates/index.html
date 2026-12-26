@@ -2,5 +2,78 @@
 
 {% block content %}
 <h1>Compare NBA players</h1>
-<p>Setup works. The player table and comparisons go here next.</p>
+<p class="muted">{{ season }} regular season, per game. Pick {{ min_players }} to {{ max_players }} players.</p>
+{% if is_stale %}<p class="notice">Fresh stats could not be loaded, so these may be out of date.</p>{% endif %}
+{% if not has_advanced %}<p class="notice">Scores and some advanced stats could not be loaded. Try again in a minute.</p>{% endif %}
+
+<form action="{{ url_for('main.compare_players') }}" id="compare-form"
+      data-min="{{ min_players }}" data-max="{{ max_players }}">
+  <div class="filters" id="filters" hidden>
+    <label>Search
+      <input type="search" id="search" placeholder="Player or team" autocomplete="off">
+    </label>
+    <label>Position
+      <select id="position">
+        <option value="">All</option>
+        <option value="G">Guard</option>
+        <option value="F">Forward</option>
+        <option value="C">Center</option>
+      </select>
+    </label>
+    <label>Minutes per game
+      <select id="minutes">
+        <option value="0">Any</option>
+        <option value="10">10+</option>
+        <option value="20">20+</option>
+        <option value="30">30+</option>
+      </select>
+    </label>
+    <label>Stats
+      <select id="view">
+        <option value="basic">Basic</option>
+        <option value="advanced">Advanced</option>
+      </select>
+    </label>
+    <span class="muted" id="count" role="status"></span>
+  </div>
+
+  <div class="table-wrap">
+    <table id="players">
+      <thead>
+        <tr>
+          <th scope="col"><span class="visually-hidden">Compare</span></th>
+          <th scope="col" class="text" data-sort="text">Player</th>
+          <th scope="col" class="text" data-sort="text">Team</th>
+          <th scope="col" class="text" data-sort="text">Pos</th>
+          {% for group, stats in groups.items() %}{% for stat in stats %}
+          <th scope="col" class="{{ group | lower | replace(' ', '-') }}" data-sort="number" title="{{ stat.name }}"
+              {%- if stat.key == "pts" %} aria-sort="descending"{% endif %}>{{ stat.label }}</th>
+          {% endfor %}{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for player in players %}
+        <tr data-position="{{ player.position }}" data-minutes="{{ player.min }}">
+          <td><input type="checkbox" name="player" value="{{ player.id }}" aria-label="Compare {{ player.name }}"></td>
+          <th scope="row" class="text">{{ player.name }}</th>
+          <td class="text">{{ player.team }}</td>
+          <td class="text">{{ player.position }}</td>
+          {% for group, stats in groups.items() %}{% for stat in stats %}
+          <td class="{{ group | lower | replace(' ', '-') }}" data-value="{{ '' if player[stat.key] is none else player[stat.key] }}">{{ player[stat.key] | stat(stat) }}</td>
+          {% endfor %}{% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <p class="muted">OVR, OFF and DEF are scores from 0 to 100 for how much a player helps their team win possessions. An average rotation player scores 50.
+    Players averaging under about {{ min_minutes }} minutes per team game are not scored. Compare players to see what goes into their scores.</p>
+
+  <div class="compare-bar">
+    <span id="selected"></span>
+    <button type="button" id="clear" hidden>Clear</button>
+    <button type="submit" id="submit">Compare</button>
+  </div>
+</form>
 {% endblock %}

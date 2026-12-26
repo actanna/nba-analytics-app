@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}{{ players | map(attribute="name") | join(" vs ") }} · NBA Analytics{% endblock %}
+
+{% block content %}
+<p><a href="{{ url_for('main.index') }}">← All players</a></p>
+<h1>{{ players | map(attribute="name") | join(" vs ") }}</h1>
+<p class="muted">{{ season }} regular season. <span class="best">Highlighted</span> is the best of the group.</p>
+{% if is_stale %}<p class="notice">Fresh stats could not be loaded, so these may be out of date.</p>{% endif %}
+{% if not has_advanced %}<p class="notice">Scores and some advanced stats could not be loaded. Try again in a minute.</p>{% endif %}
+
+<div class="table-wrap">
+  <table class="comparison">
+    <thead>
+      <tr>
+        <th scope="col" class="text">Stat</th>
+        {% for player in players %}
+        <th scope="col">
+          {% if player.headshot %}<img src="{{ player.headshot }}" alt="" width="96" height="70">{% endif %}
+          <span>{{ player.name }}</span>
+          <span class="muted">{{ player.team }} · {{ player.position }}</span>
+        </th>
+        {% endfor %}
+      </tr>
+    </thead>
+    {% for group, rows in groups.items() %}
+    <tbody>
+      <tr class="group"><th scope="rowgroup" class="text" colspan="{{ players | length + 1 }}">{{ group }}</th></tr>
+      {% for stat, cells in rows %}
+      <tr>
+        <th scope="row" class="text">{{ stat.name }}</th>
+        {% for text, is_best in cells %}
+        <td>{% if is_best %}<strong class="best">{{ text }}<span class="visually-hidden"> (best)</span></strong>{% else %}{{ text }}{% endif %}</td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+    {% endfor %}
+    <tbody>
+      <tr class="group"><th scope="rowgroup" class="text" colspan="{{ players | length + 1 }}">Career accolades</th></tr>
+      <tr class="accolades">
+        <th scope="row" class="text">Awards</th>
+        {% for player in players %}
+        {% set awards = accolades[player.id] %}
+        <td>
+          {% if awards is none %}
+          <span class="muted">Could not be loaded</span>
+          {% elif not awards %}
+          <span class="muted">None yet</span>
+          {% else %}
+          <ul>
+            {% for award in awards %}
+            <li>{{ award.count }} {{ award.name }} <span class="muted">{{ award.seasons | join(", ") }}</span></li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>What goes into the scores</h2>
+<p class="muted">Points per 100 possessions each part adds or costs, compared with an average rotation player, who scores 50.
+  Defense is the less certain score: box scores miss most of what defenders do.
+  Players averaging under about {{ min_minutes }} minutes per team game are not scored.</p>
+<div class="table-wrap">
+  <table class="comparison">
+    <thead>
+      <tr>
+        <th scope="col" class="text">Part of the score</th>
+        {% for player in players %}<th scope="col">{{ player.name }}</th>{% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for name in score_names %}
+      <tr>
+        <th scope="row" class="text">{{ name | capitalize }} rank</th>
+        {% for player in players %}
+        <td>{{ "#%d" | format(player.ranks[name]) if player.ranks else "–" }}</td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+    {% for side in sides %}
+    <tbody>
+      <tr class="group"><th scope="rowgroup" class="text" colspan="{{ players | length + 1 }}">{{ side | capitalize }}</th></tr>
+      {% for category, label in categories.items() %}
+      <tr>
+        <th scope="row" class="text">{{ label }}</th>
+        {% for player in players %}
+        <td>{{ "%+.1f" | format(player.parts[side][category]) if player.parts else "–" }}</td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+      <tr>
+        <th scope="row" class="text"><strong>Total</strong></th>
+        {% for player in players %}
+        <td><strong>{{ "%+.1f" | format(player.parts[side].values() | sum) if player.parts else "–" }}</strong></td>
+        {% endfor %}
+      </tr>
+    </tbody>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}
